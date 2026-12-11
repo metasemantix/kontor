@@ -14,7 +14,7 @@ import time
 import uuid
 import zipfile
 
-from .domain import Party, checks, from_dict
+from .domain import Invoice, Line, Party, checks, from_dict
 from .ubl import serialize
 from .validator import Result
 from .xmlsafe import MAX_XML
@@ -72,6 +72,19 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def verify_shape(value, example):
+    if type(value) is not type(example):
+        raise ValueError("Ein Datensatz in der Sicherung hat einen ungültigen Feldtyp.")
+    if isinstance(example, dict):
+        if value.keys() != example.keys():
+            raise ValueError("Ein Datensatz in der Sicherung hat unerwartete Felder.")
+        for key, field in example.items():
+            verify_shape(value[key], field)
+    if isinstance(example, list):
+        for entry in value:
+            verify_shape(entry, example[0] if example else "")
+
+
 def data_home():
     if sys.platform == "win32":
         return Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "KONTOR"
@@ -123,6 +136,30 @@ class ValidationFailure(ValueError):
     def __init__(self, result: Result):
         self.result = result
         super().__init__("Die Rechnung wurde nicht festgeschrieben.")
+
+
+def verify_backup_records(candidate):
+    invoice = asdict(Invoice())
+    for (payload,) in candidate.execute("SELECT data FROM drafts UNION ALL SELECT data FROM issued"):
+        verify_shape(json.loads(payload), invoice)
+    examples = {"recipient": asdict(Party()), "template": asdict(Line())}
+    for kind, payload in candidate.execute("SELECT kind,data FROM master"):
+        value = json.loads(payload)
+        if kind == "tax":
+            tax = {"rate": "", "category": "", "valid_from": "", "valid_until": ""}
+            verify_shape({**dict.fromkeys(tax, ""), **value}, tax)
+        else:
+            verify_shape(value, examples[kind])
+    configs = {"numbering": asdict(Numbering()), "company": asdict(Party()),
+               "accounting": {"email": "", "subject": ""}}
+    for key, payload in candidate.execute("SELECT key,value FROM config"):
+        if key not in configs:
+            raise ValueError("Die Sicherung enthält eine unbekannte Einstellung.")
+        verify_shape(json.loads(payload), configs[key])
+    for (payload,) in candidate.execute("SELECT validation FROM incoming UNION ALL SELECT validation FROM issued"):
+        result = asdict(Result("", ""))
+        result["findings"] = [{"code": "", "level": "", "message": ""}]
+        verify_shape(json.loads(payload), result)
 
 
 class Store:
@@ -341,12 +378,16 @@ class Store:
                             raise ValueError("Unerwarteter Aufbau der Datenbank.")
                     if candidate.execute("PRAGMA foreign_key_check").fetchone():
                         raise ValueError("Ungültige Verknüpfungen in der Sicherung.")
+                    verify_backup_records(candidate)
                     for table, columns in (
                         ("issued", "xml,digest,NULL,NULL"),
                         ("incoming", "original,digest,xml,xml_digest"),
                     ):
                         for original, digest, extra, extra_hash in candidate.execute(f"SELECT {columns} FROM {table}"):
-                            if sha(original) != digest or (extra is not None and sha(extra) != extra_hash):
+                            if (not isinstance(original, bytes) or len(original) > MAX_INPUT or
+                                    sha(original) != digest or (extra is not None and
+                                    (not isinstance(extra, bytes) or len(extra) > MAX_XML or
+                                     sha(extra) != extra_hash))):
                                 raise ValueError("Ein Original in der Sicherung ist beschädigt.")
                     yield candidate, manifest
             except (zipfile.BadZipFile, sqlite3.Error, TypeError, UnicodeError) as exc:

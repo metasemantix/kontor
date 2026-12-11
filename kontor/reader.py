@@ -16,6 +16,10 @@ PROFILES = {
     XR: "XRechnung",
     XR + "#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0": "XRechnung Extension",
     EN: "EN 16931",
+    "urn:factur-x.eu:1p0:minimum": "Factur-X MINIMUM · nicht unterstützt",
+    "urn:factur-x.eu:1p0:basicwl": "Factur-X BASIC WL · nicht unterstützt",
+    EN + "#compliant#urn:factur-x.eu:1p0:basic": "Factur-X BASIC · nicht unterstützt",
+    EN + "#conformant#urn:factur-x.eu:1p0:extended": "Factur-X EXTENDED · nicht unterstützt",
 }
 EU_CODES = {"C62": "Stück", "KGM": "kg", "TNE": "t", "HUR": "Stunden", "DAY": "Tage",
             "MTR": "m", "LTR": "Liter"}
@@ -98,12 +102,13 @@ def fields(output, node, entries):
 
 def attributes(output, node, path, names):
     for attribute in values(node, path):
-        label, content = (value(attribute, name) for name in names)
+        label = value(attribute, names[0])
+        content = attribute.findtext(names[1], "", NS)
         output.append(f"  {label or 'Artikelmerkmal'}: {content}")
 
 
 def read_ubl(root):
-    out = []
+    out: list[str] = []
     fields(out, root, [
         ("Rechnungsnummer", "b:ID"), ("Rechnungstyp", "b:InvoiceTypeCode"),
         ("Gutschriftsart", "b:CreditNoteTypeCode"), ("Rechnungsdatum", "b:IssueDate", "date"),
@@ -176,7 +181,7 @@ def allowances(out, node, cii=False):
 
 
 def read_cii(root):
-    out = []
+    out: list[str] = []
     fields(out, root.find("r:ExchangedDocument", NS), [
         ("Rechnungsnummer", "m:ID"), ("Rechnungstyp", "m:TypeCode"),
         ("Rechnungsdatum", "m:IssueDateTime/u:DateTimeString", "date"),

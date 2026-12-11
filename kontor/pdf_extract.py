@@ -18,7 +18,7 @@ def extract(data):
         raise ValueError("Verschlüsselte PDF-Datei.")
     catalog = reader.root_object
     files = {}
-    seen = set()
+    seen: set[tuple[int, int] | int] = set()
 
     def add(reference, listed_name=None):
         spec = reference.get_object()

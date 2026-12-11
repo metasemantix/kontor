@@ -98,18 +98,22 @@ def validate(data: bytes, profile: str, assets: Path | None) -> Result:
             };""", encoding="utf-8")
             env = {key: value for key, value in os.environ.items()
                    if key not in {"JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS", "CLASSPATH"}}
-            subprocess.run(
-                [java, "-Xmx384m", "-Djava.security.manager=default",
-                 f"-Djava.security.policy=={policy.as_uri()}",
-                 f"-Djava.io.tmpdir={work}",
-                 "-Djavax.xml.accessExternalDTD=", "-Djavax.xml.accessExternalSchema=file",
-                 "-Djavax.xml.accessExternalStylesheet=file",
-                 "-jar", str(jar), "-r", str(config), "-s", str(config / "scenarios.xml"),
-                 "-o", str(work), str(source)],
-                cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL, timeout=30, check=False,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
+            # KoSIT probes stdin with available(), which fails on the Windows NUL device.
+            empty_input = work / "stdin"
+            empty_input.touch()
+            with empty_input.open("rb") as stdin:
+                subprocess.run(
+                    [java, "-Xmx384m", "-Djava.security.manager=default",
+                     f"-Djava.security.policy=={policy.as_uri()}",
+                     f"-Djava.io.tmpdir={work}",
+                     "-Djavax.xml.accessExternalDTD=", "-Djavax.xml.accessExternalSchema=file",
+                     "-Djavax.xml.accessExternalStylesheet=file",
+                     "-jar", str(jar), "-r", str(config), "-s", str(config / "scenarios.xml"),
+                     "-o", str(work), str(source)],
+                    cwd=work, env=env, stdin=stdin, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL, timeout=30, check=False,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
             report_file = work / "invoice-report.xml"
             if report_file.stat().st_size > 32 * 1024 * 1024:
                 raise ValueError

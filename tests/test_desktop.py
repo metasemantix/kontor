@@ -1,4 +1,5 @@
 """Tk smoke test. Run with xvfb-run on a headless Linux machine."""
+import os
 from pathlib import Path
 import tempfile
 import time
@@ -28,6 +29,8 @@ class DesktopTest(unittest.TestCase):
         try:
             self.root = tk.Tk()
         except tk.TclError:
+            if os.environ.get("KONTOR_REQUIRE_DISPLAY") == "1":
+                raise
             self.skipTest("Tk display unavailable")
         self.addCleanup(self.root.destroy)
         self.directory = tempfile.TemporaryDirectory()

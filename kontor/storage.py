@@ -6,11 +6,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import sqlite3
 import sys
 from tempfile import TemporaryDirectory
 import time
+import unicodedata
 import uuid
 import zipfile
 
@@ -72,6 +72,11 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def number_text(value, limit):
+    return (len(value) <= limit and value == value.strip()
+            and all(not unicodedata.category(char).startswith("C") for char in value))
+
+
 def verify_shape(value, example):
     if type(value) is not type(example):
         raise ValueError("Ein Datensatz in der Sicherung hat einen ungültigen Feldtyp.")
@@ -117,7 +122,7 @@ class Numbering:
 
     def candidate(self, issued_on):
         year = str(date.fromisoformat(issued_on).year)
-        if not re.fullmatch(r"[A-Za-z0-9._/-]{0,40}", self.prefix):
+        if not number_text(self.prefix, 40):
             raise ValueError("Nummernpräfix enthält ungültige Zeichen.")
         if not (1 <= self.width <= 12 and 1 <= self.next_value < 10**12):
             raise ValueError("Zähler und Breite prüfen.")
@@ -282,7 +287,7 @@ class Store:
             if not rule.confirmed:
                 raise ValueError("Nummerierung zuerst in den Einstellungen bestätigen.")
             if manual:
-                if not re.fullmatch(r"[A-Za-z0-9._/ -]{1,60}", manual) or manual != manual.strip():
+                if not number_text(manual, 60):
                     raise ValueError("Manuelle Nummer prüfen.")
                 number = manual
             else:

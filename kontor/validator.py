@@ -144,7 +144,11 @@ def read_report(path, digest, profile):
                 for node in matched.iter(name("message"))]
     schema = steps.get("val-xsd", False)
     expected = ("val-sch.1", "val-sch.2") if profile.startswith("XRechnung") else ("val-sch.1",)
-    business = all(steps.get(key, False) for key in expected)
     accepted = report.find(f"{name('assessment')}/{name('accept')}") is not None
+    # KoSIT can downgrade a raw Schematron failure for a particular scenario.
+    # Require each step to have run and use the assessment and effective severity.
+    business = (accepted and steps.get("val-xml", False) and
+                all(key in steps for key in expected) and
+                not any(f.level in {"error", "fatal"} for f in findings))
     status = "accepted" if accepted and schema and business else "invalid"
     return Result(status, digest, schema=schema, business=business, findings=findings)

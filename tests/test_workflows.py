@@ -284,6 +284,7 @@ class OfficialTests(unittest.TestCase):
         extension = OFFICIAL.parent / "extension/04.01a-INVOICE_ubl.xml"
         result = self.checked(extension.read_bytes())
         self.assertTrue(result.accepted, result)
+        self.assertIn(("UBL-CR-646", "warning"), {(f.code, f.level) for f in result.findings})
         cii = (OFFICIAL / "01.01a-INVOICE_uncefact.xml").read_bytes()
         result = self.checked(hybrid(cii.replace(XR.encode(), EN.encode())))
         self.assertTrue(result.accepted, result)

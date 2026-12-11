@@ -1,0 +1,30 @@
+# Standards and feasibility
+
+Sources accessed 2026-12-11. The XML identifiers, release dates and dependencies below refer to the specific releases tested by KONTOR.
+
+| Source | Version and scope | Licensing and distribution |
+| --- | --- | --- |
+| [KoSIT specification and bundle](https://xeinkauf.de/xrechnung/versionen-und-bundles/) | XRechnung 3.0.2 (20 June 2024), bundle 31 August 2026, UBL 2.1 and UN/CEFACT CII D16B. CIUS, Extension and distinct CVD scenarios appear in the official configuration. | Obtain the specifications from KoSIT. |
+| [KoSIT validator](https://github.com/itplr-kosit/validator/releases/tag/v1.6.3) | 1.6.3, published 20 August 2026. Java 21 used for verification. | Apache-2.0 for validator. The standalone JAR has its own license and dependency notices. |
+| [KoSIT configuration](https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/tag/v2026-08-31) | 2026-08-31, published 2 September 2026. Pins XRechnung Schematron 2.6.0 and EN 16931 Schematron 1.3.16, including code lists. | Apache-2.0 for project. Embedded upstream schemas have separate terms, including OASIS UBL and UN/CEFACT CII notices. |
+| [KoSIT testsuite](https://github.com/itplr-kosit/xrechnung-testsuite/releases/tag/v2026-08-31) | 2026-08-31, published 2 September 2026. | Apache-2.0. Tests refer to the original archive. |
+| [KoSIT visualization](https://github.com/itplr-kosit/xrechnung-visualization/releases/tag/v2026-12-03) | 2026-12-03, published 3 December 2026. | Apache-2.0 for project. KONTOR renders a native text view so invoice attachments and HTML remain inert. |
+| [EU Commission EN 16931 validation artifacts](https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/tag/validation-1.3.17) | EN 16931-1:2017 semantic model and syntax bindings. Standalone Commission rules 1.3.17, published 12 October 2026. KONTOR follows the 1.3.16 rules in the official KoSIT bundle. | Upstream license file for 1.3.17 was unavailable at the expected path. Artifacts are obtained through the KoSIT bundle and are not vendored. |
+| [FeRD ZUGFeRD](https://www.ferd-net.de/standards/zugferd) | FeRD lists 2.6, published 2 December 2026. PDF/A-3 contains CII XML. MINIMUM and BASIC WL omit structured details required by EN 16931. BASIC, EN 16931 and EXTENDED have separate constraints. | Obtain the package and terms from FeRD. No FeRD binaries or documentation redistributed. |
+
+## Business fields and retention
+
+- [BMF E-Rechnung FAQ](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html), [§ 14 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html), [§ 31 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__31.html). An invoice number must uniquely identify the invoice. KONTOR uses uniqueness across this issuing business and all years. Keep an existing Word sequence by entering the next counter or assigning unused numbers manually. Record the changeover date and reconcile any numbers issued outside KONTOR. Corrections need a verifiable reference and retained history. Authoring corrections is disabled.
+- XRechnung BR-DE-15 requires BT-10 buyer reference. Ordinary B2B can use a buyer-agreed value. A Leitweg-ID is specific to recipients that require it, such as authorities. BT-34/49 electronic addresses and their EAS schemes are separate from the buyer reference. The application allows EM, which is an electronic address scheme supported by XRechnung. Contact email is a separate field.
+- [§ 12 UStG](https://www.gesetze-im-internet.de/ustg_1980/__12.html). KONTOR offers configurable positive rates under category S. Verify the rate for each product with the Buchstelle. BR-S-05/BR-S-09 check the rate/category combination and tax amount. Authoring other categories is disabled.
+- [§ 14b UStG](https://www.gesetze-im-internet.de/ustg_1980/__14b.html) and [BMF GoBD](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/2019-11-28-GoBD.pdf). Preserve the original structured part and its accessibility during the applicable retention period. Section 14b generally specifies eight years for invoices, with additional considerations under tax and commercial law. Keep correspondence when it carries relevant information. Agree responsibilities, correction procedures, additional retention requirements and procedural documentation with the Buchstelle.
+
+## Calculation and ear tags
+
+The supported authoring subset uses BR-CO-10 through BR-CO-17 and PEPPOL-EN16931-R120 as independent checks. Round each line's quantity × net price ÷ price base to cents, sum rounded lines per rate, then round the VAT per group to cents. Exact rational arithmetic prevents double rounding. Currency EUR. C62 counts units (the item name identifies hay bales); KGM and TNE cover weights. Positive rates can include decimal fractions. No authoring allowances, prepayments or surcharges.
+
+Use the repeatable BG-32 item attribute group, BT-160 name “Ohrmarke”, BT-161 original text. UBL uses AdditionalItemProperty (Name and Value). CII reads ApplicableProductCharacteristic (Description and Value). A single seller or standard item identifier has a different purpose and cardinality. A prose description loses the structured list. Use separate lines when animals have different prices. KoSIT validates the standard item attributes and KONTOR renders them in both syntaxes.
+
+## Offline feasibility
+
+KoSIT CLI with a pinned official configuration provides XSD, CEN and national/business checks and machine-readable rule IDs. JAR 11 MiB, compressed configuration about 0.5 MiB. A local JRE 21 and explicit artifact installation avoids bundling JRE and third-party artifact licenses. A Java library integration or resident daemon would add packaging complexity and a server lifecycle. Ad hoc validation would drop the independent rule set. Artifact hashes are locked in scripts/assets.py. Artifact redistribution would require reviewing all bundled notices and licenses again. The supported matrix and gaps are in [limitations.md](limitations.md).

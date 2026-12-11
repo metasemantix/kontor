@@ -1,0 +1,9 @@
+[project]
+name = "kontor"
+version = "0.1.0"
+description = "Lokale E-Rechnungen erstellen und lesen"
+requires-python = ">=3.12,<3.13"
+dependencies = ["pypdf==6.21.4"]
+
+[tool.ruff]
+line-length = 100

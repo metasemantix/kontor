@@ -155,3 +155,21 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# KONTOR local and private data
+__pycache__/
+.venv/
+.ruff_cache/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.kontor-backup
+/validator-assets/
+/app-data/
+/exports/
+/invoices/
+/private/
+/backups/
+/build/
+/target/

@@ -45,3 +45,23 @@ jobs:
         env:
           KONTOR_VALIDATOR: validator-assets
           KONTOR_REQUIRE_DISPLAY: '1'
+      - if: failure()
+        run: |
+          @'
+          from pathlib import Path
+          from unittest.mock import patch
+          from kontor import validator
+          run = validator.subprocess.run
+
+          def diagnose(args, **kwargs):
+              kwargs.pop("stdout")
+              kwargs.pop("stderr")
+              completed = run(args, **kwargs)
+              print("KoSIT return code:", completed.returncode, flush=True)
+              print("Generated XML report:", (kwargs["cwd"] / "invoice-report.xml").is_file())
+              return completed
+
+          hay = Path("tests/fixtures/hay.xml").read_bytes()
+          with patch.object(validator.subprocess, "run", diagnose):
+              print(validator.validate(hay, "XRechnung", Path("validator-assets")))
+          '@ | python -

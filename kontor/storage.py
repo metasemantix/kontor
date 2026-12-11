@@ -345,7 +345,7 @@ class Store:
             with zipfile.ZipFile(package, "w", zipfile.ZIP_STORED) as output:
                 output.writestr("manifest.json", encode(manifest))
                 output.write(snapshot, "data.sqlite")
-            with package.open("rb") as file:
+            with package.open("r+b") as file:
                 os.fsync(file.fileno())
             os.replace(package, destination)
 

@@ -77,7 +77,7 @@ def validate(data: bytes, profile: str, assets: Path | None) -> Result:
         return Result("unavailable", digest)
     try:
         with TemporaryDirectory(prefix="kontor-validation-") as temp:
-            work = Path(temp)
+            work = Path(temp).resolve()
             source, config, jar = work / "invoice.xml", work / "config", work / JAR
             jar.write_bytes((assets / JAR).read_bytes())
             if hashlib.sha256(jar.read_bytes()).hexdigest() != JAR_HASH:
@@ -86,17 +86,16 @@ def validate(data: bytes, profile: str, assets: Path | None) -> Result:
             source.write_bytes(data)
             # Java 21 policy deliberately grants no SocketPermission.
             policy = work / "local.policy"
-            work_uri = work.as_posix().replace('"', '\\"')
-            policy.write_text(f"""grant {{
+            policy.write_text("""grant {
                 permission java.util.PropertyPermission "*", "read,write";
                 permission java.lang.RuntimePermission "*";
                 permission java.lang.reflect.ReflectPermission "suppressAccessChecks";
                 permission java.security.SecurityPermission "*";
                 permission java.util.logging.LoggingPermission "control";
-                permission java.io.FilePermission "{work_uri}", "read,write,delete";
-                permission java.io.FilePermission "{work_uri}/-", "read,write,delete";
-                permission java.io.FilePermission "${{java.home}}/-", "read";
-            }};""", encoding="utf-8")
+                permission java.io.FilePermission "${java.io.tmpdir}", "read,write,delete";
+                permission java.io.FilePermission "${java.io.tmpdir}${/}-", "read,write,delete";
+                permission java.io.FilePermission "${java.home}${/}-", "read";
+            };""", encoding="utf-8")
             env = {key: value for key, value in os.environ.items()
                    if key not in {"JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS", "CLASSPATH"}}
             subprocess.run(
